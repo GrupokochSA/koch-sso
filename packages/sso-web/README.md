@@ -1,6 +1,7 @@
 # @koch/sso-web
 
-Preset de frontend para apps atrás do forwardAuth do authentik. Sem dependências
+Preset de frontend para apps atrás do forwardAuth do authentik: denylist do
+service worker, login, logout e recuperação de sessão. Sem dependências
 de runtime (o axios não é importado: o erro é reconhecido por duck typing).
 Extraído do supply-message#134.
 
@@ -8,9 +9,10 @@ Extraído do supply-message#134.
 
 1. **Compose:** a label do forwardAuth é do backend (ver `@koch/authentik-auth`); o frontend servido pelo mesmo host herda a proteção.
 2. **Envs:** nenhuma no frontend. `AUTHENTIK_CLIENT_ID`/`AUTHENTIK_ISSUER` e o secret `AUTHENTIK_PROXY_CLIENT_SECRET` ficam só no backend.
-3. **Dependência:** `"@koch/sso-web": "github:GrupokochSA/koch-sso#path:/packages/sso-web&v0.1.0"` (pnpm; ver o README da raiz).
+3. **Dependência:** `"@koch/sso-web": "github:GrupokochSA/koch-sso#path:/packages/sso-web&v0.2.0"` (pnpm; ver o README da raiz).
 4. **Service worker (só se o app tem):** passe `NAVIGATE_FALLBACK_DENYLIST` ao workbox (abaixo).
-5. **Chamada de "quem sou eu":** em `ERR_NETWORK`, recarregue uma vez com `reloadOnceForSso` (abaixo).
+5. **Chamada de "quem sou eu":** em erro, chame `recoverSsoSession` (abaixo).
+6. **Sair:** `signOutOfSso()`.
 
 ## Service worker (VitePWA)
 
@@ -40,33 +42,49 @@ A lista barra `/outpost.goauthentik.io/*` e `/api/*`. Se a API do app não vive 
 
 Com a sessão do outpost expirada, o `fetch` da API segue o 302, cai no HTML do
 `auth-dev` sem CORS e falha como **erro de rede**, não 401. Sem tratamento o app
-mostraria o form de login próprio e o SSO nunca apareceria. Só uma navegação de
-verdade faz o browser seguir o 302 até o login.
+mostraria o form de login próprio (ou "servidor indisponível") e o SSO nunca
+apareceria. Só uma navegação de verdade faz o browser chegar ao login.
 
 ```ts
-import { clearSsoReloadFlag, isNetworkFailure, reloadOnceForSso } from "@koch/sso-web";
+import { clearSsoReloadFlag, recoverSsoSession } from "@koch/sso-web";
 
 async function loadSession() {
 	try {
 		const me = await api.get("/api/auth/me"); // axios ou fetch
-		clearSsoReloadFlag(sessionStorage); // sessão carregou: rearma o reload
+		clearSsoReloadFlag(sessionStorage); // sessão carregou: rearma a tentativa
 		return me;
 	} catch (error) {
-		if (isNetworkFailure(error) && reloadOnceForSso(sessionStorage, () => location.reload())) {
-			return new Promise<never>(() => {}); // a página vai recarregar; não renderize erro
+		if (await recoverSsoSession(error)) {
+			return new Promise<never>(() => {}); // saindo pro login; não renderize erro
 		}
 		throw error; // rede fora de verdade, ou 401 de outro motivo
 	}
 }
 ```
 
-- `isNetworkFailure`: `ERR_NETWORK` do axios (sem resposta HTTP) e `TypeError` do
-  `fetch` com a mensagem de rede dos browsers (`Failed to fetch`, `NetworkError when
-  attempting to fetch resource.`, `Load failed`). Timeout e cancelamento ficam de fora.
-- `reloadOnceForSso`: recarrega **uma vez** (marca em `sessionStorage`). Se a página
-  acabou de recarregar e falhou de novo, desarma e devolve `false`. Storage bloqueado
-  devolve `false` sem recarregar: sem a marca não há como evitar o loop.
+- `recoverSsoSession(error, options?)`: só age em falha de rede (`isNetworkFailure`)
+  e navega até `/outpost.goauthentik.io/start?rd=<página atual>`; o outpost devolve o
+  usuário à mesma página depois do login. Devolve `true` quando a página está saindo.
+- **Não use `location.reload()`**: num PWA o service worker responde o reload com o
+  `index.html` em cache, o request não passa pelo Traefik e a tela fica presa no erro
+  até um Ctrl+Shift+R. O start do outpost está no denylist e sempre vai à rede.
+  (`reloadOnceForSso` continua exportado por compatibilidade com a 0.1.0.)
+- **Uma tentativa por sessão de aba** (marca em `sessionStorage`): se voltou do login
+  e falhou de novo, desarma e devolve `false`. Storage bloqueado não navega.
+- **Build servindo ambiente com e sem SSO** (ex.: hml com authentik, produção com
+  login próprio): passe `probeUrl` com uma URL da API. A sonda (`fetch` com
+  `redirect: "manual"`) só segue pro login se a resposta for redirect; servidor fora
+  devolve `false` e o app mostra o erro em vez de navegar pra um caminho que só
+  existe onde há outpost.
+
+```ts
+await recoverSsoSession(error, { probeUrl: `${API_URL}/auth/mode` });
+```
+
+- `signInThroughSso()`: só a navegação (com a trava), para quem já decidiu que é SSO.
+- `isSsoLoginRedirect(url)`: só a sonda.
 - `clearSsoReloadFlag`: chame quando a sessão carregar.
+- `SSO_START_PATH` / `SSO_SIGN_OUT_PATH` / `signOutOfSso()`: caminhos do outpost.
 
 ## Desenvolvimento
 

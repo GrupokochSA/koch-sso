@@ -1,6 +1,6 @@
 {
 	"name": "@koch/authentik-auth",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "Validação do X-authentik-jwt (forwardAuth do Traefik + authentik) e adapters Express/Fastify/Nest",
 	"license": "UNLICENSED",
 	"type": "module",

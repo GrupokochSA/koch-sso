@@ -5,7 +5,7 @@ Pacotes compartilhados do SSO (authentik + Traefik forwardAuth) do Grupo Koch.
 | Pacote | O que faz |
 |---|---|
 | [`@koch/authentik-auth`](packages/authentik-auth) | Valida `X-authentik-jwt` (HS256) e expõe a identidade (`username`, `email`, `name`, `groups`); adapters Express, Fastify e Nest; lookup de roles do Consinco na API `autenticacao`. |
-| [`@koch/sso-web`](packages/sso-web) | Preset de frontend: denylist do service worker e recuperação de sessão (reload único em falha de rede). |
+| [`@koch/sso-web`](packages/sso-web) | Preset de frontend: denylist do service worker, login/logout pelo outpost e recuperação de sessão vencida (navegação ao login, inclusive em PWA). |
 
 Decisão: `GrupokochSA/traefik-proxy`, `docs/adr/0001-sso-forwardauth-authentik.md`.
 Passo a passo para proteger um app: `GrupokochSA/infra`, `authentik/COMO-PROTEGER-UM-APP.md`.
@@ -17,8 +17,8 @@ Os pacotes são consumidos por git tag, com o pnpm:
 ```json
 {
 	"dependencies": {
-		"@koch/authentik-auth": "github:GrupokochSA/koch-sso#path:/packages/authentik-auth&v0.1.0",
-		"@koch/sso-web": "github:GrupokochSA/koch-sso#path:/packages/sso-web&v0.1.0"
+		"@koch/authentik-auth": "github:GrupokochSA/koch-sso#path:/packages/authentik-auth&v0.2.0",
+		"@koch/sso-web": "github:GrupokochSA/koch-sso#path:/packages/sso-web&v0.2.0"
 	}
 }
 ```

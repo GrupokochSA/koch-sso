@@ -9,7 +9,7 @@ Dependência de runtime: só `jose`.
 1. **Compose:** no router do app, `traefik.http.routers.<app>.middlewares=authentik-forwardauth@file` (o forwardAuth vai primeiro na lista, se houver outros).
 2. **Envs:** `AUTHENTIK_CLIENT_ID` e `AUTHENTIK_ISSUER` (não são segredo; saem do provider do app no authentik).
 3. **Secret:** o client secret do provider vai como Swarm secret montado em `AUTHENTIK_PROXY_CLIENT_SECRET` (`source: <APP>_AUTHENTIK_CLIENT_SECRET`, `target: AUTHENTIK_PROXY_CLIENT_SECRET`). Nunca em compose, `.env` versionado ou linha de comando.
-4. **Dependência:** `"@koch/authentik-auth": "github:GrupokochSA/koch-sso#path:/packages/authentik-auth&v0.1.0"` (pnpm; ver o README da raiz).
+4. **Dependência:** `"@koch/authentik-auth": "github:GrupokochSA/koch-sso#path:/packages/authentik-auth&v0.2.0"` (pnpm; ver o README da raiz).
 5. **Código:** monte a config uma vez e registre o adapter do seu framework (abaixo).
 
 Passo a passo completo (provider, grupos, validação): `infra/authentik/COMO-PROTEGER-UM-APP.md`.

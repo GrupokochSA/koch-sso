@@ -1,7 +1,7 @@
 {
 	"name": "@koch/sso-web",
-	"version": "0.1.0",
-	"description": "Preset de frontend para apps atrás do forwardAuth do authentik: denylist do service worker e recuperação de sessão",
+	"version": "0.2.0",
+	"description": "Preset de frontend para apps atrás do forwardAuth do authentik: denylist do service worker, login, logout e recuperação de sessão",
 	"license": "UNLICENSED",
 	"type": "module",
 	"sideEffects": false,
