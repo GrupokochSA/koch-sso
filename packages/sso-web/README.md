@@ -14,6 +14,8 @@ Extraído do supply-message#134.
 5. **Chamada de "quem sou eu":** em erro, chame `recoverSsoSession` (abaixo).
 6. **Sair:** `signOutOfSso()`.
 
+App React: os passos 5 e 6 já vêm prontos no `AuthProvider` de `@koch/sso-web/react` (abaixo).
+
 ## Service worker (VitePWA)
 
 O fallback de navegação do workbox serve `/index.html` para qualquer rota. Atrás do
@@ -85,6 +87,57 @@ await recoverSsoSession(error, { probeUrl: `${API_URL}/auth/mode` });
 - `isSsoLoginRedirect(url)`: só a sonda.
 - `clearSsoReloadFlag`: chame quando a sessão carregar.
 - `SSO_START_PATH` / `SSO_SIGN_OUT_PATH` / `signOutOfSso()`: caminhos do outpost.
+
+## React: `@koch/sso-web/react`
+
+`AuthProvider` + `useAuth` + `resolveAuthGate` prontos: validação da sessão,
+recuperação do SSO, logout pelo outpost e, opcionalmente, login próprio para
+ambiente sem authentik. `react` é peer dependency (>=18); o pacote raiz continua
+sem dependência. O app só informa as chamadas à própria API (`AuthAdapter`); o
+provider não conhece axios, fetch nem React Query.
+
+```tsx
+// src/contexts/auth.ts
+import { type AuthAdapter, useAuth as useKochAuth } from "@koch/sso-web/react";
+
+export const authAdapter: AuthAdapter<AuthUser> = {
+	fetchUser: async () => (await api.get("/auth/me")).data.data,
+	// Só se o mesmo build serve ambiente com e sem authentik:
+	fetchMode: async () => (await api.get("/auth/mode")).data.mode,
+	probeUrl: `${API_URL}/auth/mode`,
+	login: async (username, password) =>
+		(await api.post("/auth/login", { username, password })).data.data,
+	logout: async () => void (await api.post("/auth/logout")),
+};
+
+export const useAuth = () => useKochAuth<AuthUser>();
+```
+
+```tsx
+// main.tsx
+import { AuthProvider, resolveAuthGate } from "@koch/sso-web/react";
+
+<AuthProvider adapter={authAdapter}>
+	<App />
+</AuthProvider>;
+
+function App() {
+	const auth = useAuth();
+	switch (resolveAuthGate({ ...auth, isUserLoading: auth.isLoading })) {
+		case "loading": return <Loader />;
+		case "server-unavailable": return <ServerUnavailablePage />;
+		case "sso-session-unavailable": return <SessionUnavailablePage />;
+		case "router": return <RouterProvider context={{ auth }} />;
+	}
+}
+```
+
+- **Só SSO** (sem `fetchMode`): o modo é `sso` desde o início; basta `fetchUser`.
+- `useAuth()` devolve `{ mode, modeStatus, user, isAuthenticated, isLoading, login, logout, clearSession }`.
+- `logout` no sso navega pro sign_out do outpost; no local chama `adapter.logout`.
+- `onLocalSessionChange` (opcional) roda depois de login/logout local.
+- O adapter é lido uma vez na montagem: defina-o como constante de módulo.
+- As telas (loader, erro) são do app; a lib só diz qual mostrar.
 
 ## Desenvolvimento
 
