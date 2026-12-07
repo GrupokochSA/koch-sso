@@ -1,7 +1,7 @@
 {
 	"name": "@koch/sso-web",
-	"version": "0.1.0",
-	"description": "Preset de frontend para apps atrás do forwardAuth do authentik: denylist do service worker e recuperação de sessão",
+	"version": "0.2.0",
+	"description": "Preset de frontend para apps atrás do forwardAuth do authentik: denylist do service worker, login, logout, recuperação de sessão e AuthProvider React",
 	"license": "UNLICENSED",
 	"type": "module",
 	"sideEffects": false,
@@ -22,6 +22,16 @@
 				"default": "./dist/index.cjs"
 			}
 		},
+		"./react": {
+			"import": {
+				"types": "./dist/react.d.ts",
+				"default": "./dist/react.js"
+			},
+			"require": {
+				"types": "./dist/react.d.cts",
+				"default": "./dist/react.cjs"
+			}
+		},
 		"./package.json": "./package.json"
 	},
 	"engines": {
@@ -34,10 +44,23 @@
 		"test:watch": "vitest"
 	},
 	"devDependencies": {
+		"@testing-library/react": "^16.3.3",
 		"@types/node": "catalog:",
+		"@types/react": "^19.3.3",
 		"axios": "^1.13.0",
+		"jsdom": "^31.0.1",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1",
 		"tsdown": "catalog:",
 		"typescript": "catalog:",
 		"vitest": "catalog:"
+	},
+	"peerDependencies": {
+		"react": ">=18"
+	},
+	"peerDependenciesMeta": {
+		"react": {
+			"optional": true
+		}
 	}
 }
