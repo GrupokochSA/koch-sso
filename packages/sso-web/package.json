@@ -47,7 +47,7 @@
 		"@testing-library/react": "^16.3.3",
 		"@types/node": "catalog:",
 		"@types/react": "^19.3.3",
-		"axios": "^1.13.0",
+		"axios": "^1.22.0",
 		"jsdom": "^31.0.1",
 		"react": "^19.3.1",
 		"react-dom": "^19.3.1",
